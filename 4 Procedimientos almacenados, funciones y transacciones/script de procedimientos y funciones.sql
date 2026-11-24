@@ -156,3 +156,39 @@ GO
 
 --probando vw_AquileresActivos
 Select * from dbo.vw_AlquileresActivos
+
+select v.Marca, dt.Precio_dia, dt.Id_Alquiler from Detalle_Alquiler dt inner join Vehiculos v on dt.Id_Vehiculo= v.Id_Vehiculo
+
+--Creando trigger de auditoria
+create table LogPrecios (
+		IdLog int identity (1,1) primary key,
+		IdAlquiler int,
+		IdVehiculo int,
+		PrecioAnterior decimal(10,2),
+		PrecioNuevo decimal(10,2),
+		FechaCambio datetime2 default getdate()
+)
+
+
+Create Trigger trg_Cambio_PreciosxDia 
+on Detalle_Alquiler
+After UPDATE
+AS 
+BEGIN 
+	Set nocount on;
+		if update (precio_dia)
+			Begin 
+				insert into LogPrecios (IdAlquiler, IdVehiculo, PrecioAnterior, PrecioNuevo)
+				select i.Id_Alquiler, i.Id_Vehiculo, d.Precio_dia, i.Precio_dia
+				from inserted i inner join deleted d on i.Id_Alquiler = d.Id_Alquiler and i.Id_Vehiculo = d.Id_Vehiculo
+				where ISNULL(i.Precio_dia, -1) <> ISNULL(d.Precio_dia, -1)
+			end
+end
+
+--probando
+update Detalle_Alquiler
+set Precio_dia = 90
+where Id_Alquiler = 1 and Id_Vehiculo = 2
+
+select * from Detalle_Alquiler
+Select * from LogPrecios
