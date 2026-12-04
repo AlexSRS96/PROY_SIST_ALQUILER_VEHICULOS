@@ -83,17 +83,23 @@ SELECT COUNT(*) AS Alquileres FROM Alquiler;   -- debe ser 8
 SELECT Id_Vehiculo, Id_Estado FROM Vehiculos;
 
 --CREANDO FUNCION fn_TotalAlquiler
-CREATE FUNCTION fn_TotalAlquiler (@Id_Cliente int)
-RETURNS TABLE
+CREATE FUNCTION dbo.fn_TotalAlquiler (@Id_Alquiler INT)   -- recibe el alquiler
+RETURNS DECIMAL(12,2)                                      -- devuelve UN número
 AS
-RETURN ( Select C.Id_Cliente, C.Nombre, A.Fecha_Inicio, A.Fecha_Fin, DT.Fecha_devolucion, 
-				DATEDIFF(DAY, A.Fecha_Inicio, DT.Fecha_devolucion) as Cantidad_dias, DT.Precio_dia,
-				DATEDIFF(DAY, A.Fecha_Inicio, DT.Fecha_devolucion) * DT.Precio_dia as Precio_Total 
-		 from Cliente C inner join Alquiler A on C.Id_Cliente = A.Id_Cliente
-						inner join Detalle_Alquiler DT on DT.Id_Alquiler = A.Id_Alquiler
-						inner join Vehiculos V on V.Id_Vehiculo = DT.Id_Vehiculo
-		  Where C.Id_Cliente = @Id_Cliente 
-);
+BEGIN
+    DECLARE @Total DECIMAL(12,2);
+
+    SELECT @Total = SUM(d.Precio_dia) * DATEDIFF(DAY, a.Fecha_Inicio, a.Fecha_Fin)
+    FROM Alquiler a
+    INNER JOIN Detalle_Alquiler d ON d.Id_Alquiler = a.Id_Alquiler
+    WHERE a.Id_Alquiler = @Id_Alquiler
+    GROUP BY a.Fecha_Inicio, a.Fecha_Fin;
+
+    RETURN @Total;
+END;
+GO
+--probando
+select dbo.fn_TotalAlquiler(1) as TotalAlquiler_1
 
 
 
@@ -192,3 +198,9 @@ where Id_Alquiler = 1 and Id_Vehiculo = 2
 
 select * from Detalle_Alquiler
 Select * from LogPrecios
+
+SELECT name, type_desc FROM sys.objects
+WHERE name IN ('fn_TotalAlquiler','sp_DevolverVehiculo','vw_AlquileresActivos',
+               'sp_registrar_Alquiler','trg_Cambio_PreciosxDia');
+
+
